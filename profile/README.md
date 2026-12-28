@@ -1,27 +1,49 @@
 [![APPSS — AI-operable business applications. Your team, your rules of engagement.](https://raw.githubusercontent.com/appss-ai/.github/main/profile/appss.jpg)](https://appss.ai/)
 
-# One set of rules for people and AI agents
+# APPSS application server
 
-APPSS turns the way your business works into a model your applications can run. Your team defines what can happen, who can do it and when someone needs to step in. The APPSS application server checks each request against that model, whether it comes from a person, an AI agent or another system.
+APPSS runs an executable model of your business. The model defines records, relationships, permissions and state transitions. Web apps, native clients and AI agents can all invoke the same business actions.
 
-**Imagine a sales order that needs a manager’s approval.** An agent can prepare it. A salesperson can review it. Neither can confirm it without the required approval, even if they switch from the web app to an API.
+A deployed application exposes **record APIs, model metadata and the actions currently available to the caller**. Clients can use that information to build a screen or choose a tool. The server checks the action again when it runs.
 
-[Explore the architecture](https://appss.ai/technology/) · [Build your own frontend](https://appss.ai/managed-backend/)
+[Architecture](https://appss.ai/technology/) · [Managed backend](https://appss.ai/managed-backend/) · [MCP and business rules](https://appss.ai/knowledge/mcp/)
 
-## On the water with Riveer
+## How an action runs
 
-At Dutch ferry operator Riveer, travellers can ask KAI, an AI agent, about a crossing and buy a ticket. When the crew reports a delay, travellers see the updated sailing information. Ferryon, built with APPSS, connects both sides of the journey.
+Suppose a reservation can be cancelled only while it is open. A support representative can read the reservation, but only a booking manager can cancel it. Here is the rule in pseudocode.
 
-[See how Riveer runs its ferry service](https://appss.ai/cases/riveer/)
+```text
+cancel(r, user)
+  require user.canCancel(r)
+  require r.state == OPEN
+  set r.state = CANCELLED
+```
+
+1. **Discover.** A manager opens the reservation. The client lists Cancel among the available actions. A read-only caller can see the booking details without receiving that action.
+2. **Recheck.** Before the manager clicks Cancel, another user checks the customer in. The server now sees a checked-in reservation and refuses the cancellation.
+3. **Refresh.** The client reads the current state and available actions again. An AI agent calling the same action through a configured MCP tool faces the same state check.
+
+This is an illustrative workflow. The action names and inputs come from each application’s published contract.
+
+## What developers configure
+
+- **Data and access.** Define fields and relationships, then scope read and write permissions by user or group. A partner can, for example, read only its own projects.
+- **Workflows.** Define states, allowed transitions and conditions for each action. Test custom actions explicitly. Field checks on a standard record update do not automatically apply to every custom action.
+- **Integrations.** Decide which system owns each record. APPSS can store application data or route a permitted change to an existing system of record, such as an ERP. [Explore integrations](https://appss.ai/integrations/).
+- **Agent tools.** Expose selected operations through the Model Context Protocol (MCP). A tool describes what an agent can request. The application determines whether the caller can perform it on this record now.
+
+Developers can use CLI, API and MCP tooling to prepare and test model changes. The team reviews permissions, exercises allowed and refused actions, and approves the configuration before deployment.
+
+## In production · Riveer
+
+Dutch ferry operator Riveer uses Ferryon, built on APPSS. Travellers can buy tickets through KAI, an AI agent, and check themselves in through the app. Crew updates feed passenger information, while operators reconcile tickets, check-ins and payments for each crossing.
+
+[Explore the Riveer implementation](https://appss.ai/cases/riveer/)
 
 ## Open source and portability
 
-We’re exploring a practical question for developers and implementation partners. **Could another team run a business process, change a rule and upgrade the application without losing its history or changing who can act?**
+We’re exploring a public reference model with sample data and tests for allowed and refused actions. Our portability test is whether another team can run the model, upgrade it and reproduce the same decisions against existing records.
 
-We’re considering a small example with sample data, a readable model and tests for both allowed and refused actions. We want developers to be able to check the results for themselves.
+The APPSS runtime is not currently published here as open source.
 
-The APPSS runtime is not currently published here as open source. We’ll identify the scope and license of each public software release in its repository.
-
----
-
-[Visit APPSS](https://appss.ai/) · [How we work](https://appss.ai/how-it-works/) · [Discuss a project](https://appss.ai/onboarding/)
+[APPSS](https://appss.ai/) · [Discuss a technical project](https://appss.ai/onboarding/)
