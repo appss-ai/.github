@@ -14,9 +14,9 @@ Suppose a reservation can be cancelled only while it is open. A support represen
 
 ```text
 cancel(r, user)
-  require user.canCancel(r)
-  require r.state == OPEN
-  set r.state = CANCELLED
+  check user.canCancel(r)
+  check r.state == OPEN
+  r.state = CANCELLED
 ```
 
 1. **Discover.** A manager opens the reservation. The client lists Cancel among the available actions. A read-only caller can see the booking details without receiving that action.
