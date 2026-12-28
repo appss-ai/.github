@@ -2,48 +2,71 @@
 
 # APPSS application server
 
-APPSS runs an executable model of your business. The model defines records, relationships, permissions and state transitions. Web apps, native clients and AI agents can all invoke the same business actions.
+APPSS runs business applications from a model of records, permissions and workflows. A web app, a native client and an AI agent can request the same operation. The server decides whether the caller can perform it on the **current** record.
 
-A deployed application exposes **record APIs, model metadata and the actions currently available to the caller**. Clients can use that information to build a screen or choose a tool. The server checks the action again when it runs.
+[Architecture](https://appss.ai/technology/) · [Managed backend](https://appss.ai/managed-backend/) · [MCP tools](https://appss.ai/knowledge/mcp/)
 
-[Architecture](https://appss.ai/technology/) · [Managed backend](https://appss.ai/managed-backend/) · [MCP and business rules](https://appss.ai/knowledge/mcp/)
+## Run a tool reservation
 
-## How an action runs
+A workshop manager opens a drill reservation. The counter staff hand over the drill. Can the manager still cancel it from the screen they opened a minute ago?
 
-Suppose a reservation can be cancelled only while it is open. A support representative can read the reservation, but only a booking manager can cancel it. Here is the rule in pseudocode.
+Run our example with Git and Node.js 22. No packages, credentials or cloud account are required.
 
-```text
-cancel(r, user)
-  check user.canCancel(r)
-  check r.state == OPEN
-  r.state = CANCELLED
+```sh
+git clone https://github.com/appss-ai/.github.git appss-demo
+cd appss-demo/examples
+cd tool-reservation
+node demo.mjs
+node --test
 ```
 
-1. **Discover.** A manager opens the reservation. The client lists Cancel among the available actions. A read-only caller can see the booking details without receiving that action.
-2. **Recheck.** Before the manager clicks Cancel, another user checks the customer in. The server now sees a checked-in reservation and refuses the cancellation.
-3. **Refresh.** The client reads the current state and available actions again. An AI agent calling the same action through a configured MCP tool faces the same state check.
+The example reads an IAF event definition and runs a JavaScript client against an in-memory test fixture. It exercises the client contract locally. It does not start the APPSS server or publish a model.
 
-This is an illustrative workflow. The action names and inputs come from each application’s published contract.
+| Attempt | Local result |
+| --- | --- |
+| A viewer submits a manager’s action | 403 · reservation stays open |
+| The manager cancels after collection | 400 · collection stands |
+| The manager cancels an open reservation | Accepted · cancellation is final |
 
-## What developers configure
+[Read the model](https://github.com/appss-ai/.github/blob/main/examples/tool-reservation/reservation.json) · [Inspect the client and tests](https://github.com/appss-ai/.github/tree/main/examples/tool-reservation)
 
-- **Data and access.** Define fields and relationships, then scope read and write permissions by user or group. A partner can, for example, read only its own projects.
-- **Workflows.** Define states, allowed transitions and conditions for each action. Test custom actions explicitly. Field checks on a standard record update do not automatically apply to every custom action.
-- **Integrations.** Decide which system owns each record. APPSS can store application data or route a permitted change to an existing system of record, such as an ERP. [Explore integrations](https://appss.ai/integrations/).
-- **Agent tools.** Expose selected operations through the Model Context Protocol (MCP). A tool describes what an agent can request. The application determines whether the caller can perform it on this record now.
+## From a model to a running application
 
-Developers can use CLI, API and MCP tooling to prepare and test model changes. The team reviews permissions, exercises allowed and refused actions, and approves the configuration before deployment.
+**Instant Apps (IAF)** composes an ordered set of components into an application model. An `$entity` describes a standalone record, a `$role` describes a role in the domain, and an `$event` describes an occurrence with a workflow.
 
-## In production · Riveer
+**DimML** implements the model processing and backend request handling. IAF resolves inherited definitions, applies component templates and generates the command and query configuration. Queries read records. Commands request changes. Workflow conditions and authorisation rules are checked separately.
 
-Dutch ferry operator Riveer uses Ferryon, built on APPSS. Travellers can buy tickets through KAI, an AI agent, and check themselves in through the app. Crew updates feed passenger information, while operators reconcile tickets, check-ins and payments for each crossing.
+In our example, the `reservation` event has two possible actions while open. The following is the actual action map from [reservation.json](https://github.com/appss-ai/.github/blob/main/examples/tool-reservation/reservation.json).
 
-[Explore the Riveer implementation](https://appss.ai/cases/riveer/)
+```json
+{
+  "$cancel": {
+    "set": {
+      "$cancelled": true
+    }
+  },
+  "collect": {
+    "set": {
+      "collected": true
+    }
+  }
+}
+```
+
+Actions assign values. State conditions determine which states match those values. When the only remaining state is `$finish` or `$cancel`, the workflow is final. Completion alone does not delete the record.
+
+## What a client can discover
+
+1. **Read the model.** The client model describes fields, relationships, scenarios and possible actions.
+2. **Read a row.** Request `include=actionCapabilities` to get the actions available to this caller on this record under `_capabilities.actions`.
+3. **Request a change.** The backend rechecks permissions and state. A previously available action can be refused. Refresh the record before offering the next step.
+
+An MCP tool gives an AI agent a way to request an operation. The application still controls access. A read-only user cannot acquire a manager’s permissions by reusing the manager’s list of actions.
+
+[See the IAF request paths and run the tests](https://github.com/appss-ai/.github/tree/main/examples/tool-reservation#using-a-published-iaf-application)
 
 ## Open source and portability
 
-We’re exploring a public reference model with sample data and tests for allowed and refused actions. Our portability test is whether another team can run the model, upgrade it and reproduce the same decisions against existing records.
+Our goal is for another team to run a process, change its rules and verify the outcome after an upgrade. This repository publishes the example model, client and tests. The APPSS runtime remains separate and is not published here as open source.
 
-The APPSS runtime is not currently published here as open source.
-
-[APPSS](https://appss.ai/) · [Discuss a technical project](https://appss.ai/onboarding/)
+[Explore APPSS](https://appss.ai/) · [Discuss a technical project](https://appss.ai/onboarding/)

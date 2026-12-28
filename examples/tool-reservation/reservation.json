@@ -1,0 +1,22 @@
+{
+  "type": "$event",
+  "properties": {
+    "tool": { "type": "$text", "required": true },
+    "collected": { "type": "$boolean" },
+    "$cancelled": { "type": "$boolean" }
+  },
+  "scenario": {
+    "$register": {
+      "condition": "$cancelled != true && collected != true",
+      "actions": {
+        "$cancel": { "set": { "$cancelled": true } },
+        "collect": { "set": { "collected": true } }
+      }
+    },
+    "$cancel": { "condition": "$cancelled == true" },
+    "$finish": { "condition": "collected == true" },
+    "$plan": { "condition": "false" },
+    "$start": { "condition": "false" },
+    "$execute": { "condition": "false" }
+  }
+}
