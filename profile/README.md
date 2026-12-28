@@ -10,11 +10,10 @@ APPSS runs business applications from a model of records, permissions and workfl
 
 A workshop manager opens a drill reservation. The counter staff hand over the drill. Can the manager still cancel it from the screen they opened a minute ago?
 
-Run our example with Git and Node.js 22. No packages, credentials or cloud account are required.
+[Download the example ZIP](https://github.com/appss-ai/.github/archive/refs/heads/main.zip), extract it and open a terminal in the extracted folder containing `examples`. With Node.js 22 installed, run the commands below. No extra packages, credentials or cloud account are required.
 
 ```sh
-git clone https://github.com/appss-ai/.github.git appss-demo
-cd appss-demo/examples
+cd examples
 cd tool-reservation
 node demo.mjs
 node --test
